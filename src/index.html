@@ -22,7 +22,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--soft)}labe
 .top .wrap{display:grid;gap:0 32px;padding-block:6px 0}
 .head{background:var(--sky)}.head .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 28px;padding-block:18px 14px}
 #tabs{display:flex;gap:6px;overflow-x:auto;max-width:100%}#tabs button{flex:none;border-color:transparent;background:color-mix(in srgb,var(--field) 55%,transparent)}#tabs button[aria-selected=true]{background:var(--sun);color:#2c2d3c}
-.head h1{font-size:clamp(30px,5vw,44px)}
+.head h1{font-size:clamp(27px,5vw,44px)}.name{display:flex;align-items:center;gap:14px}#lang{flex:none;width:46px;padding:0}
 .stage{position:relative;height:clamp(400px,64vw,620px);display:flex;flex-direction:column}
 .stage canvas{flex:1 1 0;min-height:0;width:100%;touch-action:pan-y;cursor:grab}
 #wait{position:absolute;inset:auto 0 45%;text-align:center;font-weight:600}
@@ -38,7 +38,7 @@ label{display:grid;gap:4px;font-size:14px;font-weight:500;color:var(--soft)}labe
 .pick h2{font-size:20px}
 @media(min-width:900px){.top .wrap{grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr)}.stage{height:620px}.pick{padding-top:6px}}
 </style>
-<section class="head"><div class="wrap"><header><h1>Simulatore nodi solari</h1><div class="size" aria-live="polite"><span id="dim"></span><span id="bedmsg"></span></div></header>
+<section class="head"><div class="wrap"><header><div class="name"><h1>Simulatore nodi solari</h1><button id="lang">EN</button></div><div class="size" aria-live="polite"><span id="dim"></span><span id="bedmsg"></span></div></header>
  <nav id="tabs" role="tablist" aria-label="Viste"><button role="tab" id="t-modello">Modello 3D</button><button role="tab" id="t-vento">Vento</button><button role="tab" id="t-energia">Energia</button><button role="tab" id="t-stampa">Stampa</button></nav></div></section>
 <section class="top" data-tab="modello" aria-label="Modello 3D"><div class="wrap">
  <div class="stage" id="stage"><p id="wait">Preparo il generatore del case…</p>

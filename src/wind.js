@@ -1,3 +1,4 @@
+import { nn } from './lang.js';
 // Stima del vento, senza interfaccia. Forze in N, momenti in N·m, lunghezze in m, vento in km/h.
 // Le capacità sono valori prudenti assunti, non certificati. La sede dell'antenna e gli attacchi
 // vengono dalla prova di sforzo fatta sul primo case in PLA, riportata agli altri materiali.
@@ -25,9 +26,9 @@ export function wind({ sup, at = HOLD, dir, v, W, H, D, pole, ties, material, an
   const twist = lateral ? box * (arm + D / 2) + (top + puck + low) * (arm + portZ) : box * 0.1 * W + (ants === 1 && !gps ? top * 0.025 : 0);
   const grip = 2 * 0.2 * 2 * pre * 2 * pole / 2;
   const list = [
-    ['Connettore SMA dell’antenna', SMA_MAX / bend], ['Plastica attorno all’antenna', SEAT[material] / bend],
-    ...(sup ? [['Supporto dell’antenna sul palo', grip / 2 / (ants * held * (lateral ? arm + portZ : ants === 1 ? 0.025 : 0.01))]] : []),
-    ['Fascette e attacchi al palo', Math.min(hold - pre, MOUNT[material] - pre) / leg], ['Presa sul palo, senza girare', grip / twist],
+    [nn('Connettore SMA dell’antenna', 'Antenna SMA connector'), SMA_MAX / bend], [nn('Plastica attorno all’antenna', 'Plastic around the antenna'), SEAT[material] / bend],
+    ...(sup ? [[nn('Supporto dell’antenna sul palo', 'Antenna support on the pole'), grip / 2 / (ants * held * (lateral ? arm + portZ : ants === 1 ? 0.025 : 0.01))]] : []),
+    [nn('Fascette e attacchi al palo', 'Pole straps and mounts'), Math.min(hold - pre, MOUNT[material] - pre) / leg], [nn('Presa sul palo, senza girare', 'Grip on the pole, without turning'), grip / twist],
   ].map(([name, margin]) => ({ name, margin, limit: v * Math.sqrt(Math.min(margin, 1e6) / SAFE) })); // la forza cresce col quadrato del vento
   return { q, box, ant, bend, free, held, pull, list, first: list.reduce((a, b) => b.limit < a.limit ? b : a), panel: q * CD_BOX * panelW / 170 };
 }

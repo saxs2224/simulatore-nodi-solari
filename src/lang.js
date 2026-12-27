@@ -1,0 +1,22 @@
+// Lingua della pagina. tt(it, en) dà subito il testo giusto; nn(it, en) è un nome che cambia da solo quando si cambia lingua
+let lang = 'it'; try { lang = localStorage.getItem('nodi-solari-lang') === 'en' ? 'en' : 'it'; } catch {}
+try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'it') lang = q; } catch {}
+export const getLang = () => lang;
+export const putLang = l => { lang = l === 'en' ? 'en' : 'it'; try { localStorage.setItem('nodi-solari-lang', lang); } catch {} };
+export const tt = (it, en) => lang === 'en' ? en : it;
+export const nn = (it, en) => ({ toString: () => tt(it, en) });
+
+// Testi fissi di index.html
+export const PAGE = {
+  'Simulatore nodi solari': 'Solar node simulator', 'Viste': 'Views', 'Modello 3D': '3D model', 'Vento': 'Wind', 'Energia': 'Energy', 'Stampa': 'Print',
+  'Preparo il generatore del case…': 'Getting the case generator ready…', 'Palo': 'Pole', 'Esploso': 'Exploded', 'Cosa ci metti dentro': 'What goes inside', 'Annulla': 'Undo', 'Ricomincia da 3 batterie e 2 schede': 'Start over with 3 batteries and 2 boards',
+  'Potenza pannello (W)': 'Panel power (W)', 'Zona': 'Area', 'Nord Italia': 'Northern Italy', 'Centro Italia': 'Central Italy', 'Sud Italia e isole': 'Southern Italy and islands', 'Sole perso per ombra (%)': 'Sun lost to shade (%)', 'Corrente massima di carica (mA)': 'Maximum charging current (mA)',
+  'Carica della batteria all’alba, giorno per giorno': 'Battery charge at dawn, day by day', "Carica della batteria all'alba nell'anno di prova": 'Battery charge at dawn over the test year',
+  'Vuoi vedere da solo?': 'Want to see for yourself?', 'Muovi sole, pannello e mese e guarda la batteria ora per ora.': 'Move the sun, panel and month and watch the battery hour by hour.', 'Dall’alto': 'From above', 'Di lato': 'From the side', "Pannello e case sul palo, con la posizione del sole all'ora scelta": 'Panel and case on the pole, with the sun where it is at the chosen time',
+  'Pannello': 'Panel', 'Batteria': 'Battery', 'Schede': 'Boards', 'Dove guarda il pannello': 'Which way the panel faces', 'Inclinazione:': 'Tilt:', 'Mese:': 'Month:', 'Quanto raccoglie, ora per ora': 'Energy collected, hour by hour', 'Ora solare:': 'Solar time:', 'Riparti con la batteria piena': 'Restart with a full battery',
+  'Stima indicativa: valori medi di sole arrotondati, 35% di perdite, nuvole simulate a blocchi di giorni. Il modellino mostra un giorno medio: con il sereno la punta è più alta. Le misure del pannello sono tipiche per quella potenza. Per il tuo punto esatto controlla con': 'Rough estimate: rounded average sunshine for Italy, 35% losses, clouds simulated in blocks of days. The small model shows an average day: the peak is higher under a clear sky. Panel sizes are typical for that power. For your exact spot, check',
+  'Il case con il vento che spinge su scatola e antenne dal lato scelto': 'The case with wind pushing on the box and antennas from the chosen side', 'Quote in millimetri.': 'Dimensions in millimetres.', 'Altezza del supporto:': 'Support height:', 'Punto migliore': 'Best spot', 'Da dove arriva il vento': 'Where the wind comes from', 'Raffica di vento:': 'Wind gust:',
+  'Antenna LoRa': 'LoRa antenna', 'Lunghezza antenna (cm)': 'Antenna length (cm)', 'Diametro antenna (mm)': 'Antenna diameter (mm)', 'Diametro palo (mm)': 'Pole diameter (mm)', 'Fascette': 'Straps', 'Inox, 12 mm': 'Stainless steel, 12 mm', 'Nylon, 9-12 mm': 'Nylon, 9-12 mm', 'Materiale': 'Material', 'PLA, solo al fresco': 'PLA, cool places only',
+  'Le barre dicono fino a che vento ogni punto conserva un margine di 2,5 volte; la tacca è la raffica scelta. Il vento è orizzontale, dal lato scelto. È una stima, con valori di tenuta prudenti ma assunti. Non conta vibrazioni, ghiaccio, caldo, invecchiamento e resistenza del palo. La piega dell’antenna nel disegno è solo illustrativa.': 'The bars show up to what wind speed each point keeps a 2.5 times margin; the mark is the chosen gust. The wind is horizontal, from the chosen side. This is an estimate, with cautious but assumed strength values. It ignores vibration, ice, heat, ageing and the strength of the pole. The antenna bend in the drawing is only illustrative.',
+  'Come si monta': 'How to assemble it', 'Indietro': 'Back', 'Avanti': 'Next', 'Scarica il case': 'Download the case', 'Misure dei pezzi che usi': 'Sizes of the parts you use', 'Stampante, viti e fori': 'Printer, screws and holes', 'Ferramenta': 'Hardware', 'Prima di costruirlo': 'Before you build it',
+};
