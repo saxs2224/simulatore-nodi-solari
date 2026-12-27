@@ -1,0 +1,8 @@
+{
+  "name": "simulatore-nodi-solari",
+  "private": true,
+  "dependencies": {
+    "three": "0.147.0",
+    "@fontsource-variable/archivo": "6.0.1"
+  }
+}
