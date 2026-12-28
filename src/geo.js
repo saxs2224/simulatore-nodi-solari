@@ -35,6 +35,7 @@ export function Geo(M) {
   function layout(items, o) {
     const n = items.filter(i => i.kind === 'board').length;
     const gps = o.gps ? 1 : 0, ble = o.ble ? 1 : 0, nTop = n + gps, vent = o.vent ? 1 : 0, nLow = 1 + ble + vent; // LoRa e GPS sopra; pressacavo, Bluetooth e sfiato sotto
+    const slack = 21.8 + 2 * (o.gap ?? 5); // bocca (21,8 mm meno della scatola) più il gioco della piastra sui due lati
     const minW = Math.max(104, (nTop - 1) * 28 + 48, nLow * 25 + 29);
     const orders = [(a, b) => b.h - a.h || b.w - a.w, (a, b) => b.w - a.w || b.h - a.h, (a, b) => b.w * b.h - a.w * a.h];
     let best = null;
@@ -54,8 +55,8 @@ export function Geo(M) {
           put.push({ ...it, ...spot });
         }
         const cw = Math.max(...put.map(p => p.l + p.w)), ch = Math.max(...put.map(p => p.d + p.h));
-        // La piastra passa dalla bocca: 23 mm meno della scatola, con le viti nelle strisce sopra e sotto
-        const W = Math.ceil(Math.max(minW, cw + 34)), H = Math.ceil(Math.max(134, ch + 45));
+        // La piastra passa dalla bocca con gioco, con le viti nelle strisce sopra e sotto
+        const W = Math.ceil(Math.max(minW, cw + 11 + slack - 1e-6)), H = Math.ceil(Math.max(134, ch + 22 + slack - 1e-6));
         const fit = W <= o.bed - 4 && H <= o.bed - 4;
         const score = (fit ? 0 : 1e6 + 1e3 * Math.max(W, H)) + W * H + 12 * Math.abs(H - W * 1.25) + (boardFirst ? 0 : 600);
         if (!best || score < best.score) best = { score, fit, W, H, put, cw, ch };
@@ -72,7 +73,7 @@ export function Geo(M) {
     const low = ['gland', ...Array(ble).fill('ble'), ...Array(vent).fill('vent')].map((kind, i) => ({ kind, x: (i - (nLow - 1) / 2) * (nLow === 2 ? 50 : 25) }));
     const lidW = best.W - 7.4, lidH = best.H - 7.4;
     return { ...best, placed, back, rim, depth: rim + HOOD, nutW, nutT, bolt, top, low, portZ: rim - 22, tie: best.H / 2 - 26,
-      lidW, lidH, openW: lidW - 14.4, openH: lidH - 14.4, trayW: best.W - 23, trayH: best.H - 23, lidT: LID_T,
+      lidW, lidH, openW: lidW - 14.4, openH: lidH - 14.4, trayW: best.W - slack, trayH: best.H - slack, lidT: LID_T,
       halfV: Math.max(17, o.pole / 4 + 3.4), cord: Math.ceil((2 * (lidW - 7.4 + lidH - 7.4) - 8 * 22 + 2 * Math.PI * 22) / 10) * 10 };
   }
   const four = (x, y) => [[-x, -y], [x, -y], [-x, y], [x, y]];
