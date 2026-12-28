@@ -34,7 +34,7 @@ export function Geo(M) {
   // o.gps e o.ble: diametro del foro in mm, oppure 0 se non serve
   function layout(items, o) {
     const n = items.filter(i => i.kind === 'board').length;
-    const gps = o.gps ? 1 : 0, ble = o.ble ? 1 : 0, nTop = n + gps, nLow = 2 + ble; // LoRa e GPS sopra; pressacavo, Bluetooth e sfiato sotto
+    const gps = o.gps ? 1 : 0, ble = o.ble ? 1 : 0, nTop = n + gps, vent = o.vent ? 1 : 0, nLow = 1 + ble + vent; // LoRa e GPS sopra; pressacavo, Bluetooth e sfiato sotto
     const minW = Math.max(104, (nTop - 1) * 28 + 48, nLow * 25 + 29);
     const orders = [(a, b) => b.h - a.h || b.w - a.w, (a, b) => b.w - a.w || b.h - a.h, (a, b) => b.w * b.h - a.w * a.h];
     let best = null;
@@ -69,7 +69,7 @@ export function Geo(M) {
     // Il foro GPS sta in mezzo, così le antenne LoRa restano distanti
     const kinds = Array(nTop).fill('lora'); if (gps) kinds[Math.floor(nTop / 2)] = 'gps';
     const top = kinds.map((kind, i) => ({ kind, x: nTop === 1 ? 25 : (i - (nTop - 1) / 2) * Math.min(60, (best.W - 48) / (nTop - 1)) }));
-    const low = ['gland', ...Array(ble).fill('ble'), 'vent'].map((kind, i) => ({ kind, x: ble ? (i - (nLow - 1) / 2) * 25 : i ? 25 : -25 }));
+    const low = ['gland', ...Array(ble).fill('ble'), ...Array(vent).fill('vent')].map((kind, i) => ({ kind, x: (i - (nLow - 1) / 2) * (nLow === 2 ? 50 : 25) }));
     const lidW = best.W - 7.4, lidH = best.H - 7.4;
     return { ...best, placed, back, rim, depth: rim + HOOD, nutW, nutT, bolt, top, low, portZ: rim - 22, tie: best.H / 2 - 26,
       lidW, lidH, openW: lidW - 14.4, openH: lidH - 14.4, trayW: best.W - 23, trayH: best.H - 23, lidT: LID_T,
@@ -90,7 +90,7 @@ export function Geo(M) {
     c.push(loft(W - 8, H - 8, 25.4, R - 12.91, L.openW, L.openH, 18.5, R - 6));         // raccordo a 45°, senza supporti
     c.push(slab(W - 8, H - 8, 25.4, B, R - 12.9));                                       // vano
     for (const x of [-20, 20]) c.push(box(x - 4, bot - 1, R - 1.5, x + 4, bot + 5, R + HOOD + 1)); // scolo e leva
-    const floor = L.low.at(-1).x + 12; c.push(box(-floor, bot + 4, B, floor, bot + 22, R - 10));                                  // fondo piano per i dadi
+    const floor = Math.max(20, L.low.at(-1).x + 12); c.push(box(-floor, bot + 4, B, floor, bot + 22, R - 10));                                  // fondo piano per i dadi
     c.push(box(-41, -L.tie + 20, 5, 41, L.tie - 20, B + 1));                             // alleggerimento
     for (const { x } of L.top) c.push(box(x - 9, H / 2 - 15, R - 28, x + 9, H / 2 - 3, R - 10));
     for (const [x, y] of lidScrews(L)) c.push(cyl(x, y, R - 9, R + 1, o.insert));

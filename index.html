@@ -1334,7 +1334,7 @@ function Geo(M) {
   // o.gps e o.ble: diametro del foro in mm, oppure 0 se non serve
   function layout(items, o) {
     const n = items.filter(i => i.kind === 'board').length;
-    const gps = o.gps ? 1 : 0, ble = o.ble ? 1 : 0, nTop = n + gps, nLow = 2 + ble; // LoRa e GPS sopra; pressacavo, Bluetooth e sfiato sotto
+    const gps = o.gps ? 1 : 0, ble = o.ble ? 1 : 0, nTop = n + gps, vent = o.vent ? 1 : 0, nLow = 1 + ble + vent; // LoRa e GPS sopra; pressacavo, Bluetooth e sfiato sotto
     const minW = Math.max(104, (nTop - 1) * 28 + 48, nLow * 25 + 29);
     const orders = [(a, b) => b.h - a.h || b.w - a.w, (a, b) => b.w - a.w || b.h - a.h, (a, b) => b.w * b.h - a.w * a.h];
     let best = null;
@@ -1369,7 +1369,7 @@ function Geo(M) {
     // Il foro GPS sta in mezzo, così le antenne LoRa restano distanti
     const kinds = Array(nTop).fill('lora'); if (gps) kinds[Math.floor(nTop / 2)] = 'gps';
     const top = kinds.map((kind, i) => ({ kind, x: nTop === 1 ? 25 : (i - (nTop - 1) / 2) * Math.min(60, (best.W - 48) / (nTop - 1)) }));
-    const low = ['gland', ...Array(ble).fill('ble'), 'vent'].map((kind, i) => ({ kind, x: ble ? (i - (nLow - 1) / 2) * 25 : i ? 25 : -25 }));
+    const low = ['gland', ...Array(ble).fill('ble'), ...Array(vent).fill('vent')].map((kind, i) => ({ kind, x: (i - (nLow - 1) / 2) * (nLow === 2 ? 50 : 25) }));
     const lidW = best.W - 7.4, lidH = best.H - 7.4;
     return { ...best, placed, back, rim, depth: rim + HOOD, nutW, nutT, bolt, top, low, portZ: rim - 22, tie: best.H / 2 - 26,
       lidW, lidH, openW: lidW - 14.4, openH: lidH - 14.4, trayW: best.W - 23, trayH: best.H - 23, lidT: LID_T,
@@ -1390,7 +1390,7 @@ function Geo(M) {
     c.push(loft(W - 8, H - 8, 25.4, R - 12.91, L.openW, L.openH, 18.5, R - 6));         // raccordo a 45°, senza supporti
     c.push(slab(W - 8, H - 8, 25.4, B, R - 12.9));                                       // vano
     for (const x of [-20, 20]) c.push(box(x - 4, bot - 1, R - 1.5, x + 4, bot + 5, R + HOOD + 1)); // scolo e leva
-    const floor = L.low.at(-1).x + 12; c.push(box(-floor, bot + 4, B, floor, bot + 22, R - 10));                                  // fondo piano per i dadi
+    const floor = Math.max(20, L.low.at(-1).x + 12); c.push(box(-floor, bot + 4, B, floor, bot + 22, R - 10));                                  // fondo piano per i dadi
     c.push(box(-41, -L.tie + 20, 5, 41, L.tie - 20, B + 1));                             // alleggerimento
     for (const { x } of L.top) c.push(box(x - 9, H / 2 - 15, R - 28, x + 9, H / 2 - 3, R - 10));
     for (const [x, y] of lidScrews(L)) c.push(cyl(x, y, R - 9, R + 1, o.insert));
@@ -1651,13 +1651,15 @@ const OPT = { bed: [nn('Piatto stampante (mm)', 'Printer bed (mm)'), 180, 120, 4
   gland: [nn('Foro pressacavo (mm)', 'Cable gland hole (mm)'), 12.6, 8, 16, 0.1], vent: [nn('Foro sfiato (mm)', 'Vent hole (mm)'), 12.2, 6, 16, 0.1], sma: [nn('Fori antenne (mm)', 'Antenna holes (mm)'), 6.5, 6, 12, 0.1] };
 const NUT = { 4: [7, 5], 5: [8, 5], 6: [10, 6] };
 
-const fresh = () => ({ bt: 'b18', bn: 3, boards: { promicro: 2, rak: 0, t114: 0, v3: 0, tbeam: 0 }, chg: 1, gps: false, ble: false, gpsD: 6.5, bleD: 6.5,
+const fresh = () => ({ src: 'sun', vent: false, bt: 'b18', bn: 3, boards: { promicro: 2, rak: 0, t114: 0, v3: 0, tbeam: 0 }, chg: 1, gps: false, ble: false, gpsD: 6.5, bleD: 6.5,
   size: Object.fromEntries([...Object.entries(BAT), ...Object.entries(BOARD), ['chg', ['', 25, 45, 10, 0]]].map(([k, v]) => [k, v.slice(1)])),
   opt: Object.fromEntries(Object.entries(OPT).map(([k, v]) => [k, v[1]])), tab: 'modello', eview: 'alto', manual: false, tilt: 60, face: 'sud', month: 11, v: 120, dir: 'front', ant: 'stilo', antL: 20, antD: 10, sup: false, at: 59, ties: 'inox', mat: 'petg',
   panel: 3, zone: 0, shade: 0, chmA: 1000 });
 const KEY = 'nodi-solari-1';
 const merge = d => { const f = fresh(); return d && d.size ? { ...f, ...d, boards: { ...f.boards, ...d.boards }, size: { ...f.size, ...d.size }, opt: { ...f.opt, ...d.opt } } : f; };
 let S = fresh(), past = [], G = null, out = null;
+const ext = () => S.src === 'usb'; // corrente da fuori: niente batteria, pannello e caricatore
+const hasVent = () => !ext() || S.vent;
 const nBoards = () => Object.values(S.boards).reduce((a, b) => a + b, 0);
 
 function change(f) {
@@ -1670,15 +1672,17 @@ function change(f) {
 function rows() {
   const step = (id, n, min, max, name) => `<div class="step"><button data-step="${id}" data-d="-1" aria-label="${tt('Togli', 'Remove')} ${name}" ${n <= min ? 'disabled' : ''}>−</button><output>${n}</output><button data-step="${id}" data-d="1" aria-label="${tt('Aggiungi', 'Add')} ${name}" ${n >= max ? 'disabled' : ''}>+</button></div>`;
   const nb = nBoards(), foc = document.activeElement?.dataset;
-  const was = foc?.step ? `[data-step="${foc.step}"][data-d="${foc.d}"]` : foc?.hole ? '#' + document.activeElement.id : null;
-  $('rows').innerHTML = `<div class="row"><label>${tt('Batterie, tutte uguali e in parallelo', 'Batteries, all the same and in parallel')}<select id="bt">${Object.entries(BAT).map(([k, v]) => `<option value="${k}" ${k === S.bt ? 'selected' : ''}>${v[0]}, ${nf(S.size[k][3])} mAh</option>`).join('')}</select></label>${step('bn', S.bn, 1, 12, tt('batteria', 'battery'))}</div>`
+  const was = foc?.step ? `[data-step="${foc.step}"][data-d="${foc.d}"]` : foc?.hole || foc?.src ? '#' + document.activeElement.id : null;
+  $('rows').innerHTML = `<div class="row" style="grid-template-columns:1fr;border-top:0;padding-top:0"><div><b>${tt('Da dove prende corrente', 'Where the power comes from')}</b><small>${ext() ? tt('solo la scheda, senza batteria, con un alimentatore da 5 V', 'board only, no battery, with a 5 V power supply') : tt('il pannello carica la batteria', 'the panel charges the battery')}</small></div><div class="yes" style="flex-wrap:wrap">${[['sun', tt('Pannello e batteria', 'Panel and battery')], ['usb', tt('Corrente di casa', 'House power')]].map(([v, t]) => `<button id="src-${v}" data-src="${v}" aria-pressed="${S.src === v}">${t}</button>`).join('')}</div></div>`
+    + (ext() ? '' : `<div class="row"><label>${tt('Batterie, tutte uguali e in parallelo', 'Batteries, all the same and in parallel')}<select id="bt">${Object.entries(BAT).map(([k, v]) => `<option value="${k}" ${k === S.bt ? 'selected' : ''}>${v[0]}, ${nf(S.size[k][3])} mAh</option>`).join('')}</select></label>${step('bn', S.bn, 1, 12, tt('batteria', 'battery'))}</div>`)
     + Object.entries(BOARD).map(([k, v]) => `<div class="row"><div><b>${v[0]}</b><small>${tt('circa', 'about')} ${nf(S.size[k][3])} mA</small></div>${step(k, S.boards[k], nb === 1 && S.boards[k] === 1 ? 1 : 0, nb >= 4 ? S.boards[k] : 4, v[0])}</div>`).join('')
-    + `<div class="row"><div><b>${tt('Caricatore solare', 'Solar charger')}</b><small>${tt('con sensore di temperatura', 'with temperature sensor')}</small></div>${step('chg', S.chg, 0, 2, tt('caricatore', 'charger'))}</div>`
-    + [['gps', tt('Foro GPS', 'GPS hole'), tt('sopra, verso il cielo', 'on top, facing the sky')], ['ble', tt('Foro Bluetooth', 'Bluetooth hole'), tt('sotto, al riparo dalla pioggia', 'underneath, out of the rain')]].map(([k, name, where]) => `<div class="row"><div><b>${name}</b><small>${where}</small></div><div class="yes">${[[false, 'No'], [true, tt('Sì', 'Yes')]].map(([v, t]) => `<button id="${k}-${v ? 1 : 0}" data-hole="${k}" aria-pressed="${S[k] === v}" aria-label="${name}: ${t}">${t}</button>`).join('')}</div>${S[k] ? `<label style="grid-column:1/-1">${tt('Diametro del foro (mm)', 'Hole diameter (mm)')}<input id="${k}D" data-dia="${k}D" type="number" min="4" max="12" step="0.1" value="${S[k + 'D']}"></label>` : ''}</div>`).join('');
+    + (ext() ? '' : `<div class="row"><div><b>${tt('Caricatore solare', 'Solar charger')}</b><small>${tt('con sensore di temperatura', 'with temperature sensor')}</small></div>${step('chg', S.chg, 0, 2, tt('caricatore', 'charger'))}</div>`)
+    + [['gps', tt('Foro GPS', 'GPS hole'), tt('sopra, verso il cielo', 'on top, facing the sky')], ['ble', tt('Foro Bluetooth', 'Bluetooth hole'), tt('sotto, al riparo dalla pioggia', 'underneath, out of the rain')], ...(ext() ? [['vent', tt('Foro sfiato', 'Vent hole'), tt('sotto, contro la condensa', 'underneath, against condensation')]] : [])].map(([k, name, where]) => `<div class="row"><div><b>${name}</b><small>${where}</small></div><div class="yes">${[[false, 'No'], [true, tt('Sì', 'Yes')]].map(([v, t]) => `<button id="${k}-${v ? 1 : 0}" data-hole="${k}" aria-pressed="${S[k] === v}" aria-label="${name}: ${t}">${t}</button>`).join('')}</div>${S[k] && k !== 'vent' ? `<label style="grid-column:1/-1">${tt('Diametro del foro (mm)', 'Hole diameter (mm)')}<input id="${k}D" data-dia="${k}D" type="number" min="4" max="12" step="0.1" value="${S[k + 'D']}"></label>` : ''}</div>`).join('');
   if (was) document.querySelector(was)?.focus();
   $('undo').disabled = !past.length;
 }
-$('rows').addEventListener('click', e => { const h = e.target.closest('[data-hole]'); if (h) { const v = h.id.endsWith('1'); if (S[h.dataset.hole] !== v) change(() => S[h.dataset.hole] = v); return; }
+$('rows').addEventListener('click', e => { const c = e.target.closest('[data-src]'); if (c) { if (S.src !== c.dataset.src) change(() => S.src = c.dataset.src); return; }
+  const h = e.target.closest('[data-hole]'); if (h) { const v = h.id.endsWith('1'); if (S[h.dataset.hole] !== v) change(() => S[h.dataset.hole] = v); return; }
   const b = e.target.closest('[data-step]'); if (!b) return; const k = b.dataset.step, d = +b.dataset.d;
   change(() => { if (k in S) S[k] += d; else S.boards[k] += d; }); });
 $('rows').addEventListener('change', e => { if (e.target.id === 'bt') change(() => S.bt = e.target.value); const d = e.target.dataset.dia; if (d) { const v = parseFloat(e.target.value); change(() => { if (isFinite(v)) S[d] = Math.min(12, Math.max(4, v)); }); } });
@@ -1713,17 +1717,24 @@ function build() {
 }
 
 // Nelle misure restano solo i pezzi di questo nodo
-const used = k => k === 'chg' ? S.chg > 0 : k in BAT ? k === S.bt : S.boards[k] > 0;
+const used = k => k === 'chg' ? !ext() && S.chg > 0 : k in BAT ? !ext() && k === S.bt : S.boards[k] > 0;
 function onlyUsed() { for (const f of document.querySelectorAll('[data-part]')) f.hidden = !used(f.dataset.part); }
 
 // ---- energia
 let soc = [];
 function power() {
+  $('t-energia').hidden = ext(); if (ext()) return; // con la corrente di casa non c'è niente da simulare
   const load = Object.entries(S.boards).reduce((a, [k, n]) => a + n * S.size[k][3], 0);
   const p = { n: S.bn, mAh: S.size[S.bt][3], load, panel: S.panel, zone: S.zone, shade: S.shade, chmA: S.chmA, tilt: S.tilt, face: S.face }, e = energy(p), need = minPanel(p);
   const light = ['v3', 'tbeam'].reduce((a, k) => a - S.boards[k] * Math.max(0, S.size[k][3] - S.size.t114[3]), load);
   judge(p, exam(p, light), need);
   soc = e.soc; chart(); solar(p, e);
+}
+// Corrente di casa a 5 V. Punte per scheda stimate: 200 mA con nRF52840, 500 mA con ESP32.
+// reach: metri di cavo da 0,5 mm² che perdono al massimo 0,4 V durante la punta
+function supply() {
+  const peak = Object.entries(S.boards).reduce((a, [k, n]) => a + n * Math.max(S.size[k][3] * 2, k === 'v3' || k === 'tbeam' ? 500 : 200), 0) / 1000;
+  return { amp: [1, 2, 3].find(a => peak * 1.5 <= a) || Math.ceil(peak * 1.5), reach: Math.max(1, Math.floor(.4 * .5 / (2 * peak * .0178))) };
 }
 // Il simulatore decide da solo e dice perché; i consigli si applicano con un tocco
 function judge(p, x, need) {
@@ -1881,7 +1892,7 @@ function blow() {
   $('prop').hidden = false; $('prop-b').textContent = S.sup ? tt('Togli il supporto', 'Remove the support') : tt('Aggiungi il supporto', 'Add the support');
   $('prop-t').textContent = S.sup ? tt(`Supporto aggiunto, a ${nf(up)} cm sopra la scatola, fissato al palo con la sua fascetta.`, `Support added, ${nf(up)} cm above the box, held to the pole by its own strap.`) + (S.at < 40 ? tt(' È basso: la parte di antenna che resta libera fa ancora molta leva.', ' It is low: the free part of the antenna still puts a lot of load on it.') : '')
     : weak ? tt(`Con questo vento un’antenna da ${nf(S.antL)} cm fa troppa leva sul connettore. Ti propongo un supporto stampato che la tiene ferma al palo.`, `In this wind a ${nf(S.antL)} cm antenna puts too much load on the connector. A printed support can hold it steady against the pole.`) : !long ? tt('Con questa antenna e questo vento il supporto non serve, ma puoi aggiungerlo lo stesso.', 'With this antenna and wind the support is not needed, but you can still add it.') : tt(`Un’antenna da ${nf(S.antL)} cm è lunga o sottile: per ora regge, ma un supporto stampato la tiene ferma e la protegge.`, `A ${nf(S.antL)} cm antenna is long or thin: it holds for now, but a printed support keeps it steady and protects it.`);
-  $('w-tip').textContent = (weak ? tt('Senza supporto usa un’antenna più corta, oppure fissala da sola al palo con un cavetto. ', 'Without the support, use a shorter antenna, or tie it to the pole separately with a cord. ') : '') + (tie ? (S.ties === 'nylon' ? tt('La presa sul palo è scarsa: usa fascette inox. ', 'The grip on the pole is weak: use stainless steel straps. ') : tt('La presa sul palo è scarsa: accorcia le antenne o riduci il case. ', 'The grip on the pole is weak: shorten the antennas or make the case smaller. ')) : '') + tt(`Il pannello da ${nf(S.panel, 1)} W, non compreso qui, prende circa ${nf(w.panel)} N: fissalo al palo con un suo supporto.`, `The ${nf(S.panel, 1)} W panel, not included here, takes about ${nf(w.panel)} N: fix it to the pole with its own bracket.`);
+  $('w-tip').textContent = (weak ? tt('Senza supporto usa un’antenna più corta, oppure fissala da sola al palo con un cavetto. ', 'Without the support, use a shorter antenna, or tie it to the pole separately with a cord. ') : '') + (tie ? (S.ties === 'nylon' ? tt('La presa sul palo è scarsa: usa fascette inox. ', 'The grip on the pole is weak: use stainless steel straps. ') : tt('La presa sul palo è scarsa: accorcia le antenne o riduci il case. ', 'The grip on the pole is weak: shorten the antennas or make the case smaller. ')) : '') + (ext() ? '' : tt(`Il pannello da ${nf(S.panel, 1)} W, non compreso qui, prende circa ${nf(w.panel)} N: fissalo al palo con un suo supporto.`, `The ${nf(S.panel, 1)} W panel, not included here, takes about ${nf(w.panel)} N: fix it to the pole with its own bracket.`));
   if (S.sup) $('w-tip').textContent += tt(' Un palo di metallo accanto all’antenna indebolisce il segnale da quel lato: se puoi usa un palo in vetroresina, o tieni l’antenna più in alto del palo e senza supporto.', ' A metal pole next to the antenna weakens the signal on that side: if you can, use a fibreglass pole, or keep the antenna above the pole with no support.');
   sketch();
 }
@@ -1942,11 +1953,11 @@ function windControls() {
 }
 
 // ---- case
-const options = () => { const o = S.opt, [nutAF, nutH] = NUT[o.bolt] || NUT[5]; return { ...o, gps: S.gps ? S.gpsD : 0, ble: S.ble ? S.bleD : 0, play: Math.min(0.5, o.nozzle * o.lines), // oltre 0,5 mm per lato i dadi girerebbero a vuoto
+const options = () => { const o = S.opt, [nutAF, nutH] = NUT[o.bolt] || NUT[5]; return { ...o, vent: hasVent() ? o.vent : 0, gps: S.gps ? S.gpsD : 0, ble: S.ble ? S.bleD : 0, play: Math.min(0.5, o.nozzle * o.lines), // oltre 0,5 mm per lato i dadi girerebbero a vuoto
     nutAF, nutH, sup: S.sup, antD: S.antD }; };
 function items() {
   const it = (k, kind) => { const [w, h, t] = S.size[k]; return { kind, w, h, t, key: k }; };
-  return [...Array(S.bn).fill(0).map(() => it(S.bt, 'bat')), ...Object.entries(S.boards).flatMap(([k, n]) => Array(n).fill(0).map(() => it(k, 'board'))), ...Array(S.chg).fill(0).map(() => it('chg', 'chg'))];
+  return [...Array(ext() ? 0 : S.bn).fill(0).map(() => it(S.bt, 'bat')), ...Object.entries(S.boards).flatMap(([k, n]) => Array(n).fill(0).map(() => it(k, 'board'))), ...Array(ext() ? 0 : S.chg).fill(0).map(() => it('chg', 'chg'))];
 }
 function lists() {
   const o = S.opt, n = nBoards();
@@ -1954,14 +1965,20 @@ function lists() {
   const extra = [S.gps && tt('Antenna GPS attiva con connettore da pannello e O-ring', 'Active GPS antenna with panel connector and O-ring'), S.ble && tt('Antenna da 2,4 GHz per il Bluetooth con connettore da pannello e O-ring', '2.4 GHz antenna for Bluetooth with panel connector and O-ring')].filter(Boolean);
   li('bom', [tt(`8 bulloni M${o.bolt} × 25 inox con rondella e 8 dadi autobloccanti M${o.bolt}, per i due attacchi`, `8 stainless M${o.bolt} × 25 bolts with washers and 8 M${o.bolt} lock nuts, for the two mounts`), tt('4 viti M3 × 12 a testa bassa per il coperchio, 4 viti M3 × 8 per la piastra, 8 inserti M3 a caldo', '4 low-head M3 × 12 screws for the lid, 4 M3 × 8 screws for the plate, 8 M3 heat-set inserts'),
     `<span id="cordlen"></span>`,
-    tt(`${n} ${n === 1 ? 'antenna' : 'antenne'} 868 MHz da circa ${nf(S.antL)} cm con ${n === 1 ? 'connettore' : 'connettori'} SMA da pannello e O-ring`, `${n} × 868 MHz ${n === 1 ? 'antenna' : 'antennas'}, about ${nf(S.antL)} cm, with panel SMA ${n === 1 ? 'connector' : 'connectors'} and O-ring`), ...extra, tt('1 pressacavo per il cavo del pannello, 1 valvola di sfiato', '1 cable gland for the panel cable, 1 vent valve'), tt(`Fascette inox larghe fino a ${nf(Math.min(12, o.tie - 2))} mm e un cavetto di sicurezza attorno al palo`, `Stainless steel straps up to ${nf(Math.min(12, o.tie - 2))} mm wide and a safety cord around the pole`), ...(S.sup ? [tt('Per il supporto antenne: 1 fascetta inox come quelle della scatola e una striscia di gomma da 1 mm dentro ogni anello', 'For the antenna support: 1 stainless strap like the ones on the box and a strip of 1 mm rubber inside each ring')] : []), tt('Fascette piccole per legare i pezzi alla piastra, due per pezzo', 'Small zip ties to fasten the parts to the plate, two per part'), tt(`Fusibile da circa 2 A sul positivo ${S.bn > 1 ? 'di ogni batteria' : 'della batteria'}`, `Fuse of about 2 A on the positive wire of ${S.bn > 1 ? 'each battery' : 'the battery'}`)]);
+    tt(`${n} ${n === 1 ? 'antenna' : 'antenne'} 868 MHz da circa ${nf(S.antL)} cm con ${n === 1 ? 'connettore' : 'connettori'} SMA da pannello e O-ring`, `${n} × 868 MHz ${n === 1 ? 'antenna' : 'antennas'}, about ${nf(S.antL)} cm, with panel SMA ${n === 1 ? 'connector' : 'connectors'} and O-ring`), ...extra, ext() ? (S.vent ? tt('1 pressacavo per il cavo di alimentazione, 1 valvola di sfiato', '1 cable gland for the power cable, 1 vent valve') : tt('1 pressacavo per il cavo di alimentazione', '1 cable gland for the power cable')) : tt('1 pressacavo per il cavo del pannello, 1 valvola di sfiato', '1 cable gland for the panel cable, 1 vent valve'), tt(`Fascette inox larghe fino a ${nf(Math.min(12, o.tie - 2))} mm e un cavetto di sicurezza attorno al palo`, `Stainless steel straps up to ${nf(Math.min(12, o.tie - 2))} mm wide and a safety cord around the pole`), ...(S.sup ? [tt('Per il supporto antenne: 1 fascetta inox come quelle della scatola e una striscia di gomma da 1 mm dentro ogni anello', 'For the antenna support: 1 stainless strap like the ones on the box and a strip of 1 mm rubber inside each ring')] : []), tt('Fascette piccole per legare i pezzi alla piastra, due per pezzo', 'Small zip ties to fasten the parts to the plate, two per part'), ext() ? (p => tt(`Alimentatore da 5 V e almeno ${p.amp} A. Con un cavo da 2 × 0,5 mm² arrivi a circa ${p.reach} m; per distanze maggiori porta 12 V e metti un convertitore da 12 a 5 V vicino al case, al riparo dall’acqua`, `5 V power supply, at least ${p.amp} A. A 2 × 0.5 mm² cable reaches about ${p.reach} m; for longer runs carry 12 V and put a 12 to 5 V converter near the case, sheltered from water`))(supply()) : tt(`Fusibile da circa 2 A sul positivo ${S.bn > 1 ? 'di ogni batteria' : 'della batteria'}`, `Fuse of about 2 A on the positive wire of ${S.bn > 1 ? 'each battery' : 'the battery'}`)]);
   const w = [];
+  if (ext()) w.push(tt('Nel case entra solo bassa tensione: mai la 230 V. L’alimentatore resta al coperto, collegato a una presa protetta da salvavita.', 'Only low voltage enters the case: never mains. The power supply stays sheltered, on an outlet protected by a residual-current breaker.'),
+    tt('Dai i 5 V dalla presa USB della scheda o dal suo pin 5V, mai sui pin della batteria (B+ o BAT) o sui 3,3 V: la romperesti. Controlla + e − con il multimetro prima di collegare.', 'Feed the 5 V through the board’s USB socket or its 5V pin, never through the battery pins (B+ or BAT) or 3.3 V: that would break it. Check + and − with a multimeter before connecting.'),
+    tt('La spina USB non passa dal pressacavo: infila prima il cavo e monta dopo il connettore. Fagli fare una curva verso il basso, così l’acqua gocciola via.', 'The USB plug does not fit through the cable gland: pass the cable first and fit the connector afterwards. Give it a downward loop so water drips off.'),
+    tt('Senza batteria il nodo si spegne appena manca la corrente e riparte da solo quando torna.', 'Without a battery the node turns off as soon as the power fails and restarts by itself when it returns.'));
+  else {
   if (S.bn > 1) w.push(tt('Batterie in parallelo: stesso modello, stessa età, ognuna con la sua protezione. Collegale solo quando hanno la stessa tensione (differenza sotto 0,05 V), altrimenti passa una corrente pericolosa.', 'Batteries in parallel: same model, same age, each with its own protection. Connect them only when they are at the same voltage (less than 0.05 V apart), otherwise a dangerous current flows.'));
   w.push(S.chg ? tt('Il caricatore deve misurare la temperatura della cella (sensore NTC) e fermarsi sotto 0 °C e sopra 45 °C.', 'The charger must measure the cell temperature (NTC sensor) and stop below 0 °C and above 45 °C.') : tt('Hai tolto il caricatore solare: quello della scheda spesso dà solo 100 mA e può non misurare la temperatura. Imposta la sua corrente nella vista Energia.', 'You removed the solar charger: the one on the board often gives only 100 mA and may not measure temperature. Set its current in the Energy view.'));
+  }
   if (n > 1) w.push(tt('Più radio LoRa vicine sulla stessa frequenza si disturbano quando una trasmette. Distanzia le antenne il più possibile, meglio se una fuori dal case.', 'LoRa radios close together on the same frequency disturb each other when one transmits. Keep the antennas as far apart as you can, ideally with one away from the case.'));
   if (S.sup) w.push(tt('Supporto antenne: infila gli anelli dall’alto sulle antenne già avvitate e solo dopo stringi la fascetta, senza forzarle di lato.', 'Antenna support: slide the rings from above onto the antennas once they are screwed in, and only then tighten the strap, without forcing them sideways.'));
   if (S.gps || S.ble) w.push(tt('Per GPS e Bluetooth esterni la scheda deve avere la presa per l’antenna. Non scambiarle con quella LoRa, che è da 868 MHz.', 'For external GPS and Bluetooth the board must have an antenna socket. Do not mix them up with the LoRa antenna, which is 868 MHz.'));
-  w.push(tt('Stampa in PETG o ASA: il PLA al sole si ammorbidisce.', 'Print in PETG or ASA: PLA softens in the sun.'), tt('Il calcolo del vento è una stima e non sostituisce una prova: più il case è grande, più vento prende. Provalo a terra e sotto l’acqua, vuoto, prima di metterlo in alto.', 'The wind figures are an estimate and do not replace a test: the bigger the case, the more wind it catches. Try it empty, on the ground and under water spray, before putting it up high.'), tt('Lascia asciugare del tutto il silicone nella cava prima di chiudere, altrimenti incolla il coperchio. Metti silicone attorno alle antenne e lascia liberi lo sfiato e le due tacche in basso.', 'Let the silicone in the groove cure fully before closing, or it will glue the lid shut. Put silicone around the antennas, and keep the vent and the two notches at the bottom clear.'), tt('Misura i pezzi veri: gli ingombri qui sono stime. Prima dell’uso fai controllare il progetto a una persona competente.', 'Measure the real parts: the sizes here are estimates. Have a competent person check the project before you use it.'));
+  w.push(tt('Stampa in PETG o ASA: il PLA al sole si ammorbidisce.', 'Print in PETG or ASA: PLA softens in the sun.'), tt('Il calcolo del vento è una stima e non sostituisce una prova: più il case è grande, più vento prende. Provalo a terra e sotto l’acqua, vuoto, prima di metterlo in alto.', 'The wind figures are an estimate and do not replace a test: the bigger the case, the more wind it catches. Try it empty, on the ground and under water spray, before putting it up high.'), hasVent() ? tt('Lascia asciugare del tutto il silicone nella cava prima di chiudere, altrimenti incolla il coperchio. Metti silicone attorno alle antenne e lascia liberi lo sfiato e le due tacche in basso.', 'Let the silicone in the groove cure fully before closing, or it will glue the lid shut. Put silicone around the antennas, and keep the vent and the two notches at the bottom clear.') : tt('Lascia asciugare del tutto il silicone nella cava prima di chiudere, altrimenti incolla il coperchio. Metti silicone attorno alle antenne e lascia libere le due tacche in basso. Senza sfiato chiudi il case in una giornata asciutta e mettici una bustina di silica gel.', 'Let the silicone in the groove cure fully before closing, or it will glue the lid shut. Put silicone around the antennas, and keep the two notches at the bottom clear. With no vent, close the case on a dry day and put a silica gel sachet inside.'), tt('Misura i pezzi veri: gli ingombri qui sono stime. Prima dell’uso fai controllare il progetto a una persona competente.', 'Measure the real parts: the sizes here are estimates. Have a competent person check the project before you use it.'));
   li('warn', w);
 }
 const NAMES = { body: [nn('Corpo', 'Body'), nn('corpo_scatola.stl', 'case_body.stl'), nn('appoggiato sul retro', 'lying on its back')], lid: [nn('Coperchio', 'Lid'), nn('coperchio.stl', 'lid.stl'), nn('faccia esterna sul piatto', 'outer face on the bed')], tray: [nn('Piastra interna', 'Inner plate'), nn('piastra_interna.stl', 'inner_plate.stl'), nn('piatta', 'flat')],
@@ -2123,7 +2140,7 @@ function show() {
     G3.comps.slice(from[0]).concat(G3.ties.slice(from[1])).forEach(m => m.userData.turn = i);
   });
   // Solo per il montaggio: fili indicativi, cordone di silicone e pistola
-  const bats = L.placed.filter(p => p.kind === 'bat'), zt = L.back + 8;
+  const cells = L.placed.filter(p => p.kind === 'bat'), bats = cells.length ? cells : [{ x: L.low[0].x, y: 16 - L.H / 2, h: 0, t: 0 }], zt = L.back + 8;
   const wire = (a, b, c, o) => { const p = (q, dx) => new T.Vector3(q.x + dx, q.y + Math.min(q.h, 60) * .3, zt + q.t * .8), u = p(a, o), v = p(b, o), mid = u.clone().add(v).multiplyScalar(.5); mid.z += 16; mid.y += o * 2; const m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([u, mid, v]), 14, 1.1, 5), new T.MeshStandardMaterial({ color: c, roughness: .6 })); put('wires', m, 0, 0, 60); };
   L.placed.forEach(p => { if (p.kind === 'bat') return; const b = bats.reduce((x, q) => Math.hypot(q.x - p.x, q.y - p.y) < Math.hypot(x.x - p.x, x.y - p.y) ? q : x); wire(p, b, 0xd23b2f, -3); wire(p, b, 0x14151d, 3); });
   for (let i = 1; i < bats.length; i++) { wire(bats[i - 1], bats[i], 0xd23b2f, -3); wire(bats[i - 1], bats[i], 0x14151d, 3); }
@@ -2182,7 +2199,7 @@ function labels() {
   const w = ren.domElement.clientWidth, h = ren.domElement.clientHeight, size = w > 520 ? 15 : 12, boxOf = n => {
     const r = [1e9, 1e9, -1e9, -1e9]; for (const m of G3[n] || []) { if (!m.visible) continue; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox(); const b = m.geometry.boundingBox; m.updateMatrixWorld();
       for (let i = 0; i < 8; i++) { const v = new T.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(m.matrixWorld).project(cam), x = (v.x + 1) * w / 2, y = (1 - v.y) * h / 2; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y); } } return r; };
-  const all = NAMED.map(([n, t, side]) => ({ n, t: String(t), side, b: boxOf(n) })).map(o => size < 15 && o.n === 'comps' ? { ...o, t: tt('Elettronica', 'Electronics') } : o).filter(o => o.b[0] < 1e8), draw = [];
+  const all = NAMED.map(([n, t, side]) => ({ n, t: n === 'comps' && ext() ? tt('Schede', 'Boards') : String(t), side, b: boxOf(n) })).map(o => size < 15 && o.n === 'comps' && !ext() ? { ...o, t: tt('Elettronica', 'Electronics') } : o).filter(o => o.b[0] < 1e8), draw = [];
   for (const side of [1, -1]) {
     const row = all.filter(o => o.side === side).map(o => ({ ...o, x: (o.b[0] + o.b[2]) / 2, half: o.t.length * size * .29 })).sort((a, b) => a.x - b.x), rows = [-1e9, -1e9, -1e9];
     // Una quota comune, oltre il più sporgente dei pezzi di quel lato; se due nomi si toccano, il secondo scala di una riga
@@ -2209,11 +2226,11 @@ const steps = () => [
   { k: 'nuts', t: tt('Dadi nei fianchi', 'Nuts in the sides'), d: tt(`Infila gli 8 dadi M${options().bolt} nelle fessure, 4 per lato, fino in fondo.`, `Slide the 8 M${options().bolt} nuts into the slots, 4 per side, all the way in.`), v: 'front' },
   { k: 'mounts', t: tt('Attacchi al palo', 'Pole mounts'), d: tt('Appoggia i due attacchi sul retro e allinea i fori.', 'Place the two mounts on the back and line up the holes.'), v: 'back' },
   { k: 'bolts', t: tt('Bulloni', 'Bolts'), d: tt(`Avvita 8 bulloni M${options().bolt} × 25 con rondella, in diagonale, senza schiacciare la plastica.`, `Screw in 8 M${options().bolt} × 25 bolts with washers, diagonally, without crushing the plastic.`), v: 'back' },
-  { k: 'ports', t: tt('Pressacavo e sfiato', 'Cable gland and vent'), d: tt('Vanno sotto, con la guarnizione all’esterno e il dado all’interno.', 'They go underneath, with the seal outside and the nut inside.'), v: 'low' },
+  { k: 'ports', t: hasVent() ? tt('Pressacavo e sfiato', 'Cable gland and vent') : tt('Pressacavo', 'Cable gland'), d: hasVent() ? tt('Vanno sotto, con la guarnizione all’esterno e il dado all’interno.', 'They go underneath, with the seal outside and the nut inside.') : tt('Va sotto, con la guarnizione all’esterno e il dado all’interno.', 'It goes underneath, with the seal outside and the nut inside.'), v: 'low' },
   { k: 'tops', t: tt('Antenne', 'Antennas'), d: tt('Monta i connettori sopra con O-ring e avvita le antenne. Fallo prima di dare corrente.', 'Fit the connectors on top with O-rings and screw on the antennas. Do this before powering up.'), v: 'tall' },
-  { k: 'comps', t: tt('Pezzi sulla piastra', 'Parts on the plate'), d: tt('Appoggia batterie, schede e caricatore al loro posto, uno alla volta.', 'Put the batteries, boards and charger in place, one at a time.'), v: 'side', s: 5 },
-  { k: 'ties', t: tt('Fascette piccole', 'Small zip ties'), d: tt('Due per pezzo, di traverso, nelle asole sui lati lunghi. Sulle batterie non stringere troppo.', 'Two per part, across it, through the slots on the long sides. Do not overtighten on the batteries.'), v: 'side', s: 5 },
-  { k: 'wires', t: tt('Fili', 'Wires'), d: tt('Collega tutto con le batterie staccate e controlla + e − con il multimetro. Qui i fili sono indicativi, non uno schema.', 'Wire everything with the batteries disconnected and check + and − with a multimeter. The wires here are only indicative, not a wiring diagram.'), v: 'side' },
+  { k: 'comps', t: tt('Pezzi sulla piastra', 'Parts on the plate'), d: ext() ? tt('Appoggia le schede al loro posto, una alla volta.', 'Put the boards in place, one at a time.') : tt('Appoggia batterie, schede e caricatore al loro posto, uno alla volta.', 'Put the batteries, boards and charger in place, one at a time.'), v: 'side', s: 5 },
+  { k: 'ties', t: tt('Fascette piccole', 'Small zip ties'), d: ext() ? tt('Due per pezzo, di traverso, nelle asole sui lati lunghi, senza stringere troppo.', 'Two per part, across it, through the slots on the long sides, without overtightening.') : tt('Due per pezzo, di traverso, nelle asole sui lati lunghi. Sulle batterie non stringere troppo.', 'Two per part, across it, through the slots on the long sides. Do not overtighten on the batteries.'), v: 'side', s: 5 },
+  { k: 'wires', t: tt('Fili', 'Wires'), d: ext() ? tt('Passa il cavo dal pressacavo e porta i 5 V alla presa USB o al pin 5V di ogni scheda, con l’alimentatore staccato. Controlla + e − con il multimetro. Qui i fili sono indicativi.', 'Pass the cable through the gland and bring 5 V to the USB socket or 5V pin of each board, with the power supply unplugged. Check + and − with a multimeter. The wires here are only indicative.') : tt('Collega tutto con le batterie staccate e controlla + e − con il multimetro. Qui i fili sono indicativi, non uno schema.', 'Wire everything with the batteries disconnected and check + and − with a multimeter. The wires here are only indicative, not a wiring diagram.'), v: 'side' },
   { k: 'tray', t: tt('Piastra nel case', 'Plate into the case'), d: tt('Collega il cavetto di ogni antenna alla sua scheda e infila la piastra dal davanti.', 'Connect each antenna lead to its board and slide the plate in from the front.'), v: 'side' },
   { k: 'tscrews', t: tt('Viti della piastra', 'Plate screws'), d: tt('Fissala con 4 viti M3 × 8. Poi prova il nodo, prima di chiudere.', 'Fix it with 4 M3 × 8 screws. Then test the node before closing.'), v: 'side' },
   { k: 'bead', t: tt('Silicone nella cava', 'Silicone in the groove'), d: tt('Con la pistola stendi un cordone continuo di silicone neutro nella cava del coperchio, alto circa 1 mm più del bordo.', 'With the gun, lay a continuous bead of neutral silicone in the lid groove, about 1 mm higher than the edge.'), v: 'lid', s: 8 },
@@ -2290,13 +2307,13 @@ function shape() {
 // ---- menu: una vista alla volta, senza scorrere
 const TABS = ['modello', 'vento', 'energia', 'stampa'];
 function tab(t, focus) {
-  if (!TABS.includes(t)) t = 'modello'; S.tab = t; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
+  if (!TABS.includes(t) || (ext() && t === 'energia')) t = 'modello'; S.tab = t; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {}
   for (const x of TABS) { const b = $('t-' + x), on = x === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; if (on && focus) b.focus(); }
   for (const e of document.querySelectorAll('[data-tab]')) e.hidden = e.dataset.tab !== t;
   scrollTo(0, 0); chart(); sketch(); scene2(); dock(t);
 }
 for (const t of TABS) $('t-' + t).onclick = () => tab(t);
-$('tabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); tab(TABS[(TABS.indexOf(S.tab) + d + 4) % 4], true); } };
+$('tabs').onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); { const on = TABS.filter(t => !$('t-' + t).hidden); tab(on[(on.indexOf(S.tab) + d + on.length) % on.length], true); }; } };
 
 // ---- lingua: i testi fissi della pagina si ricordano in italiano e si riscrivono a ogni cambio
 const fixed = [];
