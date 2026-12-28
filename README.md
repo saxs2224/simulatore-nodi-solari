@@ -9,6 +9,7 @@ Configuratore in italiano e inglese per nodi radio solari [Meshtastic](https://m
 ## Cosa fa
 
 - **Modello 3D** del case, con coperchio apribile, vista esplosa e file STL da scaricare
+- **Schede**: menù con 46 schede Meshtastic e misure già inserite, più una voce per la tua; quelle stimate o da misurare sono segnalate
 - **Corrente**: pannello e batteria, oppure corrente di casa con la sola scheda (case più piccolo, un foro solo per il cavo)
 - **Vento**: spinta dai quattro lati su scatola e antenna, con supporto per le antenne lunghe
 - **Energia**: autonomia e carica durante l'anno
@@ -44,6 +45,7 @@ Configurator for solar-powered [Meshtastic](https://meshtastic.org) radio nodes.
 **Open it in English: https://saxs2224.github.io/simulatore-nodi-solari/?lang=en**
 
 - **3D model** of the case with opening lid, exploded view and STL downloads
+- **Boards**: a menu of 46 Meshtastic boards with sizes filled in, plus an entry for your own; estimated or missing sizes are flagged
 - **Power**: panel and battery, or house power with the board only (smaller case, a single cable hole)
 - **Wind**: load on box and antenna from four sides, with an optional support for long antennas
 - **Energy**: run time and charge over the year (sunshine data is for Italy)
