@@ -12,7 +12,7 @@ Configuratore in italiano e inglese per nodi radio solari [Meshtastic](https://m
 - **Corrente**: pannello e batteria, oppure corrente di casa con la sola scheda (case più piccolo, un foro solo per il cavo)
 - **Vento**: spinta dai quattro lati su scatola e antenna, con supporto per le antenne lunghe
 - **Energia**: autonomia e carica durante l'anno
-- **Stampa**: montaggio animato passo per passo e lista dei pezzi
+- **Stampa**: montaggio animato passo per passo e lista dei pezzi, con o senza saldatore (inserti a caldo, oppure dadi M3 e viti dirette)
 
 Funziona tutto nel browser: la pagina è un file solo e non carica nulla da altri siti. Servono JavaScript e WebAssembly.
 
@@ -47,7 +47,7 @@ Configurator for solar-powered [Meshtastic](https://meshtastic.org) radio nodes.
 - **Power**: panel and battery, or house power with the board only (smaller case, a single cable hole)
 - **Wind**: load on box and antenna from four sides, with an optional support for long antennas
 - **Energy**: run time and charge over the year (sunshine data is for Italy)
-- **Print**: step-by-step animated assembly and parts list
+- **Print**: step-by-step animated assembly and parts list, with or without a soldering iron (heat-set inserts, or M3 nuts and direct screws)
 
 Everything runs in the browser, in a single file that loads nothing from other sites. The EN/IT button next to the title switches language.
 

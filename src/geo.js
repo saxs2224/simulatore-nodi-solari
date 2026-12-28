@@ -93,7 +93,12 @@ export function Geo(M) {
     const floor = Math.max(20, L.low.at(-1).x + 12); c.push(box(-floor, bot + 4, B, floor, bot + 22, R - 10));                                  // fondo piano per i dadi
     c.push(box(-41, -L.tie + 20, 5, 41, L.tie - 20, B + 1));                             // alleggerimento
     for (const { x } of L.top) c.push(box(x - 9, H / 2 - 15, R - 28, x + 9, H / 2 - 3, R - 10));
-    for (const [x, y] of lidScrews(L)) c.push(cyl(x, y, R - 9, R + 1, o.insert));
+    for (const [x, y] of lidScrews(L)) {
+      if (!o.cold) { c.push(cyl(x, y, R - 9, R + 1, o.insert)); continue; }
+      // Senza saldatore: dado M3 infilato dal fianco. La fessura resta fuori dalla guarnizione e non tocca il vano
+      const w = 5.5 + 2 * o.play, s = Math.sign(x), a = x - s * w * 0.5774, z = s * (W / 2 + 1);
+      c.push(cyl(x, y, R - 9, R + 1, 3.4), box(Math.min(a, z), y - w / 2, R - 5.4 - 2 * o.play, Math.max(a, z), y + w / 2, R - 3));
+    }
     for (const m of [-1, 1]) for (const [x, q] of four(MOUNT_X, MOUNT_Y)) {
       const y = m * L.tie + q, s = Math.sign(x), a = x - s * L.nutW * 0.5774, z = s * (W / 2 + 1);
       c.push(cyl(x, y, -1, B - 3, L.bolt), box(Math.min(a, z), y - L.nutW / 2, 7, Math.max(a, z), y + L.nutW / 2, 7 + L.nutT));
@@ -102,7 +107,7 @@ export function Geo(M) {
     let g = subtract(slab(W, H, 14, 0, R + HOOD), ...c);
     const posts = trayScrews(L).map(([x, y]) => cyl(x, y, B - 1, B + 5, 9));
     const collars = L.top.map(({ x, kind }) => cylY(x, L.portZ, H / 2 - 1, H / 2 + 1.5, Math.max(16, (kind === 'gps' ? o.gps : o.sma) + 5)));      // collarino: l'acqua non ristagna
-    return subtract(union(g, ...posts, ...collars), ...trayScrews(L).map(([x, y]) => cyl(x, y, B - 2, B + 6, o.insert)),
+    return subtract(union(g, ...posts, ...collars), ...trayScrews(L).map(([x, y]) => cyl(x, y, B - 2, B + 6, o.cold ? o.tap : o.insert)),
       ...L.top.map(({ x, kind }) => cylY(x, L.portZ, H / 2 - 6, H / 2 + 2, kind === 'gps' ? o.gps : o.sma)));
   }
 
